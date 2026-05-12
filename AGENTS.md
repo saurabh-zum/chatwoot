@@ -111,3 +111,35 @@ Practical checklist for any change impacting core logic or public APIs
 ## Branding / White-labeling note
 
 - For user-facing strings that currently contain "Chatwoot" but should adapt to branded/self-hosted installs, prefer applying `replaceInstallationName` from `shared/composables/useBranding` in the UI layer (for example tooltip and suggestion labels) instead of adding hardcoded brand-specific copy.
+
+## Cursor Cloud specific instructions
+
+### Environment prerequisites
+
+PostgreSQL 16 (with pgvector), Redis, and overmind must be running before starting the dev server. The update script handles `bundle install` and `pnpm install`; system services are started separately.
+
+### Starting services
+
+```bash
+# Start infrastructure (required before overmind)
+sudo service postgresql start
+sudo service redis-server start
+
+# Init rbenv + nvm in each new shell
+export PATH="$HOME/.rbenv/bin:$PATH"
+eval "$(rbenv init -)"
+source ~/.nvm/nvm.sh && nvm use 24.13.0
+
+# Start the dev server (Rails + Sidekiq + Vite)
+overmind start -f Procfile.dev
+```
+
+### Gotchas
+
+- **FRONTEND_URL**: Must be `http://localhost:3000` (not `0.0.0.0`), otherwise Rails raises `UnsafeRedirectError`.
+- **Database setup on fresh env**: Use `bundle exec rails db:schema:load` instead of `db:migrate` — some older migrations reference removed constants (e.g., `ActsAsTaggableOn::Taggable::Cache`). Schema load is idempotent and matches the current codebase.
+- **rbenv/nvm init**: Every new shell needs `eval "$(rbenv init -)"` and `source ~/.nvm/nvm.sh && nvm use` before running Ruby or Node commands. The update script handles this automatically.
+- **pnpm version**: The project uses pnpm 10.2.0 via corepack. After nvm use, run `corepack enable` if pnpm is not found.
+- **Test database**: Load schema separately for the test environment: `RAILS_ENV=test bundle exec rails db:schema:load`.
+- **Creating test users**: Use `rails runner` to create confirmed users directly; the `/auth` registration endpoint requires email confirmation and `confirm_success_url`.
+- Refer to the top of this file and `CLAUDE.md` for standard build/test/lint commands.
