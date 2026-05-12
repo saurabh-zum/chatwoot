@@ -55,6 +55,25 @@ RSpec.describe 'Super Admin accounts API', type: :request do
     end
   end
 
+  describe 'PATCH /super_admin/accounts/{account_id}' do
+    context 'when it is an authenticated user' do
+      it 'clears manually managed features when an empty array is submitted' do
+        account.update!(internal_attributes: { 'manually_managed_features' => ['custom_tools'] })
+        sign_in(super_admin, scope: :super_admin)
+
+        patch "/super_admin/accounts/#{account.id}", params: {
+          account: {
+            name: account.name,
+            manually_managed_features: []
+          }
+        }, as: :json
+
+        expect(response).to have_http_status(:redirect)
+        expect(account.reload.internal_attributes['manually_managed_features']).to eq([])
+      end
+    end
+  end
+
   describe 'DELETE /super_admin/accounts/{account_id}' do
     context 'when it is an unauthenticated user' do
       it 'returns unauthorized' do

@@ -154,6 +154,51 @@ describe('#actions', () => {
     });
   });
 
+  describe('#sendMessageWithData', () => {
+    it('uses pending metadata from state when retrying a failed message', async () => {
+      API.post.mockResolvedValue({
+        data: {
+          id: 2,
+          content: 'hello',
+        },
+      });
+      const windowSpy = vi.spyOn(window, 'window', 'get');
+      windowSpy.mockImplementation(() => ({
+        WOOT_WIDGET: {
+          $root: {
+            $i18n: {
+              locale: 'en',
+            },
+          },
+        },
+        referrerURL: '',
+        location: {
+          search: '?param=1',
+        },
+      }));
+      const state = {
+        pendingCustomAttributes: { plan: 'enterprise' },
+        pendingLabels: ['vip'],
+      };
+      const message = {
+        id: 1,
+        content: 'hello',
+      };
+
+      await actions.sendMessageWithData({ commit, state }, { message });
+      windowSpy.mockRestore();
+
+      expect(API.post).toBeCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          custom_attributes: { plan: 'enterprise' },
+          labels: ['vip'],
+        })
+      );
+      expect(commit).toBeCalledWith('clearPendingConversationMetadata');
+    });
+  });
+
   describe('#sendAttachment', () => {
     it('sends correct mutations', () => {
       const mockDate = new Date(1466424490000);

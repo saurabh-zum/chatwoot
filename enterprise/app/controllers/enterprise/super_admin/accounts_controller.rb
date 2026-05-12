@@ -12,7 +12,7 @@ module Enterprise::SuperAdmin::AccountsController
 
   def update
     # Handle manually managed features from form submission
-    if params[:account] && params[:account][:manually_managed_features].present?
+    if params[:account]&.key?(:manually_managed_features)
       # Update using the service - it will handle array conversion and validation
       service = ::Internal::Accounts::InternalAttributesService.new(requested_resource)
       service.manually_managed_features = params[:account][:manually_managed_features]

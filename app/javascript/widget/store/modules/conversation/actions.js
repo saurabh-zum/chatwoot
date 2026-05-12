@@ -41,8 +41,12 @@ export const actions = {
     });
   },
   sendMessageWithData: async (
-    { commit },
-    { message, pendingCustomAttributes = {}, pendingLabels = [] }
+    { commit, state: conversationState = {} },
+    {
+      message,
+      pendingCustomAttributes = conversationState.pendingCustomAttributes || {},
+      pendingLabels = conversationState.pendingLabels || [],
+    }
   ) => {
     const { id, content, replyTo, meta = {} } = message;
     const hasPendingMetadata =
